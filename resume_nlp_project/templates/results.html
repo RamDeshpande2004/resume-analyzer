@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - Resume AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5">
+    <div class="container">
+        <!-- Header -->
+        <div class="mb-5">
+            <a href="/" class="btn btn-outline-primary mb-3">
+                <i class="fas fa-arrow-left"></i> Analyze Another Resume
+            </a>
+            <h1 class="display-5">Resume Analysis Results</h1>
+            <p class="lead text-muted">Comprehensive NLP-based analysis of your resume</p>
+        </div>
+        
+        <!-- Error Alert -->
+        <div id="errorAlert" class="alert alert-danger d-none" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span id="errorText"></span>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-5">
+            <div class="spinner-border text-primary mb-3" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p>Loading analysis results...</p>
+        </div>
+        
+        <!-- Results Content -->
+        <div id="resultsContent" class="d-none">
+            
+            <!-- Candidate Info Card -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-user"></i> Candidate Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Name</h6>
+                                    <p id="candidateName" class="fs-5 fw-bold">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Category & Match Score Row -->
+            <div class="row mb-4">
+                <!-- Job Category -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-briefcase"></i> Resume Category</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <h2 id="jobCategory" class="text-success mb-3">-</h2>
+                            <p class="text-muted mb-3">Confidence Score</p>
+                            <div class="progress mb-3" style="height: 25px;">
+                                <div id="confidenceBar" class="progress-bar bg-success" style="width: 0%">
+                                    <span id="confidenceText">0%</span>
+                                </div>
+                            </div>
+                            <div id="categoryBreakdown" class="mt-4"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Job Match -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-target"></i> Job Match Score</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <h2 id="matchPercentage" class="mb-3">-</h2>
+                            <span id="matchLevel" class="badge fs-5 mb-3"></span>
+                            <p class="text-muted small">Matched against: <strong id="matchedJobTitle">Selected Job</strong></p>
+                            <div class="progress mt-3" style="height: 25px;">
+                                <div id="matchBar" class="progress-bar" style="width: 0%">
+                                    <span id="matchText">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Summary Section -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-warning">
+                            <h5 class="mb-0"><i class="fas fa-file-alt"></i> Resume Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <h6>Brief Summary</h6>
+                                <p id="briefSummary" class="text-justify">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Technical Skills -->
+            <div class="row mb-4">
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0"><i class="fas fa-code"></i> Technical Skills</h5>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            <div id="technicalSkills" class="skill-list">
+                                <p class="text-muted">No skills found</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Soft Skills -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0"><i class="fas fa-heart"></i> Soft Skills</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="softSkills" class="skill-list">
+                                <p class="text-muted">No soft skills found</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Education -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Education</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="educationInfo">
+                                <p class="text-muted">No education info found</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Keywords Section -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-key"></i> Important Keywords</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Top Keywords</h6>
+                                    <div id="topKeywords" class="keyword-cloud">
+                                        <p class="text-muted">No keywords found</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Key Phrases</h6>
+                                    <div id="keyPhrases" class="keyword-cloud">
+                                        <p class="text-muted">No phrases found</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Job Match Details -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-check-circle"></i> Matching Keywords</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="matchingKeywords" class="keyword-cloud">
+                                <p class="text-muted">No matching keywords found</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Missing Keywords -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <div class="card shadow">
+                        <div class="card-header bg-warning">
+                            <h5 class="mb-0"><i class="fas fa-times-circle"></i> Missing Keywords</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-3">These keywords appear in the job description but not in your resume:</p>
+                            <div id="missingKeywords" class="keyword-cloud">
+                                <p class="text-muted">All keywords matched!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-6 col-lg-3 mb-4">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-file-lines"></i></div>
+                        <h6>Total Words</h6>
+                        <p class="stat-value" id="wordCount">0</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3 mb-4">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-star"></i></div>
+                        <h6>Unique Words</h6>
+                        <p class="stat-value" id="uniqueWords">0</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3 mb-4">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-code"></i></div>
+                        <h6>Technical Skills</h6>
+                        <p class="stat-value" id="techSkillCount">0</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3 mb-4">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-handshake"></i></div>
+                        <h6>Soft Skills</h6>
+                        <p class="stat-value" id="softSkillCount">0</p>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load and display analysis results
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            const analysisResult = JSON.parse(sessionStorage.getItem('analysisResult'));
+            
+            if (!analysisResult || analysisResult.status !== 'success') {
+                showError(analysisResult?.error || 'No analysis results found');
+                return;
+            }
+            
+            displayResults(analysisResult);
+            sessionStorage.removeItem('analysisResult');
+            
+        } catch (error) {
+            console.error('Error loading results:', error);
+            showError('Failed to load analysis results');
+        }
+    });
+    
+    function showError(message) {
+        document.getElementById('loadingState').classList.add('d-none');
+        document.getElementById('resultsContent').classList.add('d-none');
+        document.getElementById('errorText').textContent = message;
+        document.getElementById('errorAlert').classList.remove('d-none');
+    }
+    
+    function displayResults(data) {
+        try {
+            const result = data;
+            
+            // Candidate Info
+            document.getElementById('candidateName').textContent = result.candidate_info.name || 'Unknown';
+            
+            // Job Category
+            const category = result.classification;
+            document.getElementById('jobCategory').textContent = category.category;
+            document.getElementById('confidenceText').textContent = category.confidence;
+            
+            const confidenceValue = parseFloat(category.confidence) / 100;
+            document.getElementById('confidenceBar').style.width = (confidenceValue * 100) + '%';
+            
+            // Category breakdown
+            const breakdown = Object.entries(category.all_categories)
+                .map(([cat, score]) => {
+                    const percent = (score * 100).toFixed(1);
+                    const width = (score * 100);
+                    return `
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <small>${cat}</small>
+                                <small>${percent}%</small>
+                            </div>
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar" style="width: ${width}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            document.getElementById('categoryBreakdown').innerHTML = breakdown;
+            
+            // Job Match
+            const match = result.job_match;
+            if (result.selected_job && result.selected_job.title) {
+                document.getElementById('matchedJobTitle').textContent = result.selected_job.title;
+            }
+            document.getElementById('matchPercentage').textContent = match.match_percentage + '%';
+            const matchColor = match.match_percentage >= 75 ? 'bg-success' : 
+                             match.match_percentage >= 50 ? 'bg-warning' : 'bg-danger';
+            const matchBadge = `<span class="badge ${matchColor}">${match.match_level}</span>`;
+            document.getElementById('matchLevel').innerHTML = matchBadge;
+            
+            document.getElementById('matchBar').className = 'progress-bar ' + matchColor;
+            document.getElementById('matchBar').style.width = match.match_percentage + '%';
+            document.getElementById('matchText').textContent = match.match_percentage + '%';
+            
+            // Summary
+            document.getElementById('briefSummary').textContent = result.summary.brief || 'No summary available';
+            
+            // Technical Skills
+            const techSkills = result.skills.technical;
+            if (Object.keys(techSkills).length > 0) {
+                const skillsHtml = Object.entries(techSkills)
+                    .map(([skill, count]) => {
+                        const width = Math.min((count / 10) * 100, 100);
+                        return `
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>${skill}</span>
+                                    <small class="text-muted">${count}</small>
+                                </div>
+                                <div class="progress" style="height: 5px;">
+                                    <div class="progress-bar bg-danger" style="width: ${width}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                document.getElementById('technicalSkills').innerHTML = skillsHtml;
+            }
+            
+            // Soft Skills
+            const softSkills = result.skills.soft;
+            if (softSkills.length > 0) {
+                const softSkillsHtml = softSkills
+                    .map(skill => `<span class="badge bg-secondary me-2 mb-2">${skill}</span>`)
+                    .join('');
+                document.getElementById('softSkills').innerHTML = softSkillsHtml;
+            }
+            
+            // Education
+            const education = result.skills.education;
+            let eduHtml = '';
+            if (education.keywords_found.length > 0) {
+                eduHtml = education.keywords_found
+                    .map(deg => `<span class="badge bg-info me-2 mb-2">${deg}</span>`)
+                    .join('');
+            }
+            if (education.degrees.length > 0) {
+                eduHtml += education.degrees
+                    .map(deg => `<div class="alert alert-light mb-2">${deg}</div>`)
+                    .join('');
+            }
+            document.getElementById('educationInfo').innerHTML = eduHtml || 'No education info found';
+            
+            // Keywords
+            if (result.keywords.top_keywords.length > 0) {
+                const keywordsHtml = result.keywords.top_keywords
+                    .slice(0, 15)
+                    .map(([kw, freq]) => `<span class="badge bg-dark me-2 mb-2">${kw} (${freq})</span>`)
+                    .join('');
+                document.getElementById('topKeywords').innerHTML = keywordsHtml;
+            }
+            
+            if (result.keywords.noun_phrases.length > 0) {
+                const phrasesHtml = result.keywords.noun_phrases
+                    .slice(0, 10)
+                    .map(([phrase, freq]) => `<span class="badge bg-primary me-2 mb-2">${phrase}</span>`)
+                    .join('');
+                document.getElementById('keyPhrases').innerHTML = phrasesHtml;
+            }
+            
+            // Matching Keywords
+            if (match.matching_keywords.length > 0) {
+                const matchKeywordsHtml = match.matching_keywords
+                    .map(kw => `<span class="badge bg-success me-2 mb-2">${kw}</span>`)
+                    .join('');
+                document.getElementById('matchingKeywords').innerHTML = matchKeywordsHtml;
+            }
+            
+            // Missing Keywords
+            if (match.missing_keywords.length > 0) {
+                const missingHtml = match.missing_keywords
+                    .map(kw => `<span class="badge bg-warning me-2 mb-2">${kw}</span>`)
+                    .join('');
+                document.getElementById('missingKeywords').innerHTML = missingHtml;
+            }
+            
+            // Statistics
+            document.getElementById('wordCount').textContent = result.statistics.word_count;
+            document.getElementById('uniqueWords').textContent = result.statistics.unique_words;
+            document.getElementById('techSkillCount').textContent = result.statistics.technical_skill_count;
+            document.getElementById('softSkillCount').textContent = result.statistics.soft_skill_count;
+            
+            // Show results and hide loading
+            document.getElementById('loadingState').classList.add('d-none');
+            document.getElementById('resultsContent').classList.remove('d-none');
+            
+        } catch (error) {
+            console.error('Error displaying results:', error);
+            showError('Error displaying analysis results');
+        }
+    }
+</script>
+{% endblock %}
